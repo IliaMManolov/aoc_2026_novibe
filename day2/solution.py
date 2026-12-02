@@ -1,41 +1,27 @@
+from collections import Counter
 from collections.abc import Iterable
 
-colour_ordering = ['r', 'o', 'y', 'g', 'b', 'v']
-colour_to_index = {
-    'r': 0,
-    'o': 1,
-    'y': 2,
-    'g': 3,
-    'b': 4,
-    'v': 5,
-}
+colour_ordering = 'roygbv'
+colour_to_index = {c: i for i, c in enumerate(colour_ordering)}
+col_cnt = len(colour_ordering)
 
 def get_distance(it: Iterable[str]) -> int:
     curr_pos = 0
     for char in it:
         if char not in colour_to_index:
             continue
-        curr_colour_index = curr_pos % len(colour_ordering)
+        curr_colour_index = curr_pos % col_cnt
         if colour_to_index[char] <= curr_colour_index:
-            curr_pos += len(colour_ordering) - curr_colour_index + colour_to_index[char]
+            curr_pos += col_cnt - curr_colour_index + colour_to_index[char]
         else:
             curr_pos += colour_to_index[char] - curr_colour_index
 
     return curr_pos
 
 def shuffle_iterator(it: Iterable[str]) -> Iterable[str]:
-    colour_counts = {}
+    colour_counts = Counter(c for c in it if c in colour_to_index)
 
-    for char in it:
-        if char in colour_to_index:
-            if char not in colour_counts:
-                colour_counts[char] = 1
-            else:
-                colour_counts[char] += 1
-
-    colour_reordering = colour_ordering[1:]
-    colour_reordering.append(colour_ordering[0])
-    colour_reordering.reverse()
+    colour_reordering = colour_ordering[:1] + colour_ordering[:0:-1]
 
     for s in colour_reordering:
         if s in colour_counts:
