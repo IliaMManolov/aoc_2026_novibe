@@ -1,22 +1,14 @@
 
 def check_possible(line: str, length: int) -> bool:
-    pattern = line[:length]
-
-    for ind, sym in enumerate(line):
-        pattern_sym = pattern[ind%length]
-
-        if sym == pattern_sym:
-            continue
-
+    pattern: list = [None] * length          # one slot per residue class
+    for i, sym in enumerate(line):
         if sym == '?':
-            continue
-
-        if pattern_sym == '?':
-            pattern = pattern[:ind%length] + sym + pattern[ind%length + 1:]
-            continue
-
-        return False
-
+            continue                   # ? imposes no constraint
+        j = i % length
+        if pattern[j] is None:
+            pattern[j] = sym
+        elif pattern[j] != sym:
+            return False
     return True
 
 def find_min_pattern(line: str) -> int:
@@ -25,7 +17,7 @@ def find_min_pattern(line: str) -> int:
         if check_possible(line, length):
             return length
 
-    return -1
+    assert False, "unreachable"
 
 input_filename = 'input.txt'
 
@@ -35,8 +27,8 @@ p2_answer = 0
 with open(input_filename) as f:
     total_lines = ''
     for line in f:
-        p1_answer += find_min_pattern(line[:-1])
-        total_lines = total_lines + line[:-1]
+        p1_answer += find_min_pattern(line.strip())
+        total_lines = total_lines + line.strip()
     p2_answer = find_min_pattern(total_lines)
 
 print(p1_answer)
