@@ -1,5 +1,6 @@
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
+
 
 class Token:
     pass
@@ -30,34 +31,20 @@ class Backspace(Token):
     pass
 
 def word_to_token(word: str) -> Token:
-    if 'oct' in word:
+    word = word.strip().strip('[]')
+
+    if word == 'oct':
         return Oct()
-    if 'bksp' in word:
+    if word == 'bksp':
         return Backspace()
-
-    m = re.search(r'(?P<a>\d+)\s*->\s*(?P<b>\d+)', word)
-    if m:
-        a, b = int(m.group('a')), int(m.group('b'))
-        return Replace(a, b)
-
-    m = re.search(r'\s*/\s*(?P<a>\d+)', word)
-    if m:
-        a = int(m.group('a'))
-        return Div(a)
-
-    m = re.search(r'\s*\*\s*(?P<a>\d+)', word)
-    if m:
-        a = int(m.group('a'))
-        return Mult(a)
-
-    m = re.search(r'(?P<a>\d+)', word)
-    if m:
-        a = int(m.group('a'))
-        return Number(a)
-
-    print(word)
-
-    assert False, "Bad input!"
+    if '->' in word:
+        a, b = word.split('->')
+        return Replace(int(a), int (b))
+    if word.startswith('*'):
+        return Mult(int(word[1:]))
+    if word.startswith('/'):
+        return Div(int(word[1:]))
+    return Number(int(word))
 
 
 def line_to_tokens(line: str) -> list[Token]:
@@ -91,49 +78,24 @@ def evauluate_statement(tokens: list[Token]) -> int:
         state = evaluate_token(state, token)
     return state
 
+def reach(buttons: list[Token], presses: int | None = None, limit: int | None = None) -> set[int]:
+    seen: set[int] = {0}
+    current: set[int] = {0}
+    step = 0
+    while current and (presses is None or step < presses):
+        nxts = {evaluate_token(s, b) for s in current for b in buttons}
+        if limit is not None:
+            nxts = {n for n in nxts if n <= limit}
+        current = nxts - seen
+        seen |= current
+        step += 1
+    return seen
+
 def solve_p1(line: str) -> int:
-    buttons = line_to_tokens(line)
-    possible_results = set()
-    possible_results.add(0)
-
-    for button1 in buttons:
-        possible_results.add(evauluate_statement([button1]))
-
-    for button1 in buttons:
-        for button2 in buttons:
-            possible_results.add(evauluate_statement([button1, button2]))
-
-    for button1 in buttons:
-        for button2 in buttons:
-            for button3 in buttons:
-                possible_results.add(evauluate_statement([button1, button2, button3]))
-
-
-    print(possible_results)
-
-    return sum(possible_results)
+    return sum(reach(line_to_tokens(line), 3))
 
 def solve_p2(line: str) -> int:
-    buttons = line_to_tokens(line)
-    reachable = set()
-    reachable.add(0)
-
-    unprocessed = [0]
-
-    while len(unprocessed) > 0:
-        top = unprocessed.pop()
-
-        for button in buttons:
-            new_result = evaluate_token(top, button)
-            if new_result >= 10000:
-                continue
-            if new_result in reachable:
-                continue
-            reachable.add(new_result)
-            unprocessed.append(new_result)
-
-    return sum(reachable)
-
+    return sum(reach(line_to_tokens(line), None, limit=10_000))
 
 input_filename = 'input.txt'
 
