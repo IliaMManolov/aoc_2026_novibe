@@ -91,7 +91,7 @@ def evauluate_statement(tokens: list[Token]) -> int:
         state = evaluate_token(state, token)
     return state
 
-def solve(line: str) -> int:
+def solve_p1(line: str) -> int:
     buttons = line_to_tokens(line)
     possible_results = set()
     possible_results.add(0)
@@ -113,11 +113,36 @@ def solve(line: str) -> int:
 
     return sum(possible_results)
 
+def solve_p2(line: str) -> int:
+    buttons = line_to_tokens(line)
+    reachable = set()
+    reachable.add(0)
+
+    unprocessed = [0]
+
+    while len(unprocessed) > 0:
+        top = unprocessed.pop()
+
+        for button in buttons:
+            new_result = evaluate_token(top, button)
+            if new_result >= 10000:
+                continue
+            if new_result in reachable:
+                continue
+            reachable.add(new_result)
+            unprocessed.append(new_result)
+
+    return sum(reachable)
+
+
 input_filename = 'input.txt'
 
 with open(input_filename) as f:
     line = f.readline()
 
-    p1_answer = solve(line)
+    p1_answer = solve_p1(line)
+
+    p2_answer = solve_p2(line)
 
 print(p1_answer)
+print(p2_answer)
