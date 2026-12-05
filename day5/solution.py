@@ -3,87 +3,91 @@ from dataclasses import dataclass
 
 
 class Token:
-    pass
+    def apply(self, state: int) -> int:
+        raise NotImplementedError
+
 
 @dataclass
 class Number(Token):
     number: int
 
+    def apply(self, state: int) -> int:
+        return int(str(state) + str(self.number))
+
+
 @dataclass
 class Mult(Token):
     multiplier: int
 
+    def apply(self, state: int) -> int:
+        return state * self.multiplier
+
+
 @dataclass
 class Div(Token):
     divisor: int
+
+    def apply(self, state: int) -> int:
+        return state // self.divisor
+
 
 @dataclass
 class Replace(Token):
     from_number: int
     to_number: int
 
+    def apply(self, state: int) -> int:
+        return int(str(state).replace(str(self.from_number), str(self.to_number)))
+
+
 @dataclass
 class Oct(Token):
-    pass
+    def apply(self, state: int) -> int:
+        return int(oct(state)[2:])
+
 
 @dataclass
 class Backspace(Token):
-    pass
+    def apply(self, state: int) -> int:
+        return state // 10
+
 
 def word_to_token(word: str) -> Token:
-    word = word.strip().strip('[]')
+    word = word.strip().strip("[]")
 
-    if word == 'oct':
+    if word == "oct":
         return Oct()
-    if word == 'bksp':
+    if word == "bksp":
         return Backspace()
-    if '->' in word:
-        a, b = word.split('->')
-        return Replace(int(a), int (b))
-    if word.startswith('*'):
+    if "->" in word:
+        a, b = word.split("->")
+        return Replace(int(a), int(b))
+    if word.startswith("*"):
         return Mult(int(word[1:]))
-    if word.startswith('/'):
+    if word.startswith("/"):
         return Div(int(word[1:]))
     return Number(int(word))
 
 
 def line_to_tokens(line: str) -> list[Token]:
-    return [word_to_token(word) for word in line.split(' ')]
+    return [word_to_token(word) for word in line.split(" ")]
 
-def evaluate_token(state: int, token: Token) -> int:
-    if isinstance(token, Number):
-        state = state * 10**len(str(token.number)) + token.number
-    if isinstance(token, Mult):
-        state = state * token.multiplier
-    if isinstance(token, Div):
-        state = state // token.divisor
-    if isinstance(token, Replace):
-        state = int(
-            re.sub(
-                str(token.from_number),
-                str(token.to_number),
-                str(state)
-            )
-        )
-    if isinstance(token, Oct):
-        state = int(oct(state)[2:]) # Skip the 0o at the start
-    if isinstance(token, Backspace):
-        state = state // 10
 
-    return state
-
-def evauluate_statement(tokens: list[Token]) -> int:
+def evaluate_statement(tokens: list[Token]) -> int:
     state = 0
     for token in tokens:
-        state = evaluate_token(state, token)
+        state = token.apply(state)
     return state
 
-def reach(buttons: list[Token], presses: int | None = None, limit: int | None = None) -> set[int]:
+
+def reach(
+    buttons: list[Token], presses: int | None = None, limit: int | None = None
+) -> set[int]:
     seen: set[int] = {0}
     current: set[int] = {0}
     step = 0
     while current and (presses is None or step < presses):
-        nxts = {evaluate_token(s, b) for s in current for b in buttons}
+        nxts = {b.apply(s) for s in current for b in buttons}
         if limit is not None:
             nxts = {n for n in nxts if n <= limit}
         current = nxts - seen
@@ -91,13 +95,16 @@ def reach(buttons: list[Token], presses: int | None = None, limit: int | None = 
         step += 1
     return seen
 
+
 def solve_p1(line: str) -> int:
     return sum(reach(line_to_tokens(line), 3))
+
 
 def solve_p2(line: str) -> int:
     return sum(reach(line_to_tokens(line), None, limit=10_000))
 
-input_filename = 'input.txt'
+
+input_filename = "input.txt"
 
 with open(input_filename) as f:
     line = f.readline()
